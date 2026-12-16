@@ -1,159 +1,44 @@
-🚀 Streaming AI API
+# Streaming chat API
 
-A production-ready Streaming AI API platform built with FastAPI, Server-Sent Events (SSE), and WebSocket architectures for low-latency AI interactions using Large Language Models (LLMs).
+A small FastAPI service that streams an AI answer to the browser word by word over a WebSocket. The model is Llama 3.3 70B on Groq, called through LiteLLM.
 
-👉 Live Demo: https://huvimal-streaming-ai-api.hf.space
+```mermaid
+flowchart LR
+    B[Browser] -->|question| W[WebSocket /ws/chat]
+    W --> C{Same question asked before?}
+    C -->|yes| B
+    C -->|no| G[Groq] -->|one piece at a time| B
+```
 
-This project demonstrates how to build modern real-time AI backend systems capable of token-by-token streaming for chatbots, AI copilots, autonomous agents, and AI SaaS products.
+## Run it
 
-📌 Overview
-
-Streaming AI API provides:
-
-⚡ Real-time token streaming
-
-🤖 LLM-powered AI responses
-
-🌐 SSE & WebSocket communication
-
-🔄 Async AI pipelines
-
-📊 Streaming observability
-
-🧩 Multi-provider AI integration
-
-The system reflects real-world AI infrastructure patterns used in:
-
-conversational AI
-AI copilots
-
-autonomous agents
-
-developer tools
-
-production AI APIs
-
-✨ Features
-
-⚡ Real-time token-by-token streaming
-
-🌊 Server-Sent Events (SSE)
-
-🔌 WebSocket support
-
-🤖 Multi-provider LLM integration
-
-🧠 Async streaming architecture
-
-📊 Request & latency monitoring
-
-🔄 Streaming response pipelines
-
-🐳 Docker-ready deployment
-
-☁️ Hugging Face Spaces deployment
-
-🚀 Production-oriented FastAPI backend
-
-🌐 Live Demo
-
-🚀 Hugging Face Deployment
-
-👉 Try the live application here:
-
-https://huvimal-streaming-ai-api.hf.space
-
-Streaming AI API Demo
-
-🏗️ Project Structure
-
-├── main.py                 # FastAPI application
-├── routes/                 # API routes
-├── services/               # Streaming services
-├── providers/              # LLM providers
-├── websocket/              # WebSocket handlers
-├── middleware/             # Middleware logic
-├── requirements.txt        # Dependencies
-├── Dockerfile              # Docker configuration
-└── .env
-
-⚙️ Tech Stack
-
-Backend: FastAPI
-
-Language: Python
-
-Protocols: SSE, WebSocket
-
-LLM Providers: Groq / OpenAI-compatible APIs
-
-Architecture: Async Streaming APIs
-
-Deployment: Docker / Hugging Face Spaces
-
-🚀 Getting Started
-1. Clone repository
-
-git clone https://github.com/huvimal/Streaming-Ai-Api.git
-
-cd Streaming-Ai-Api
-
-2. Install dependencies
-
+```bash
 pip install -r requirements.txt
+echo "GROQ_API_KEY=your-key" > .env
+uvicorn app.main:app --port 8000      # http://127.0.0.1:8000
+```
 
-3. Setup environment variables
+## Messages
 
-GROQ_API_KEY=your_api_key
+Send `{"message": "your question"}`. The server replies with a series of JSON messages:
 
-🎯 Use Cases
+| Type | Meaning |
+| --- | --- |
+| `stream_start`, `token`, `stream_end` | The answer, one piece at a time |
+| `cache_hit` | The complete answer to a question that was asked before |
+| `error` | What went wrong |
 
-✅ AI Chat Applications
+## Files
 
-✅ Real-Time AI Assistants
+- `app/main.py`: the page, the health check and the WebSocket route
+- `app/websocket_handler.py`: streaming and caching
+- `app/cache.py`: answers kept in memory, matched by the exact question
+- `hf-space/`: the copy prepared for Hugging Face Spaces
 
-✅ AI Copilots
+## Limits
 
-✅ Streaming Chatbots
+- There is no login and no request limit, and each question is answered without memory of the previous ones.
+- The cache never expires and is lost on restart.
+- `app/router.py` and the Redis service in `docker-compose.yml` are not used yet.
 
-✅ AI Agent Systems
-
-✅ Multi-provider AI APIs
-
-✅ Developer Tools
-
-📸 Demo Preview
-
-Suggested screenshots to add
-
-Streaming token response
-
-WebSocket connection logs
-
-Hugging Face deployment UI
-
-API response monitoring
-
-👉 Adding screenshots will make the repo significantly stronger for recruiters.
-
-📈 Future Improvements
-
-🔀 Intelligent provider routing
-
-🧠 Streaming AI agents
-
-📊 Token usage analytics
-
-⚡ Semantic response caching
-
-🔐 Authentication & rate limiting
-
-🌐 Frontend streaming dashboard
-
-🧩 Multi-model orchestration
-
-📚 Conversation persistence
-
-👨‍💻 Author
-
-Huvimal
+[ModelRouter](https://github.com/huvimal/ModelRouter) continues this idea with fallback, budgets, caching per client and tests.
